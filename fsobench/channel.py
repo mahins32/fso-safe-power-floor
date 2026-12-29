@@ -1,4 +1,4 @@
-"""Simulate received optical power from link distance, wind and turbulence.
+"""Simulate received optical power from turbulence strength and speed.
 
 Fading follows the Gamma-Gamma model: power = X * Y, where X (large eddies) and
 Y (small eddies) are unit-mean Gamma variables with shapes alpha and beta. A
@@ -37,12 +37,12 @@ def random_link(rng):
     return Link(log_uniform(40, 1000), log_uniform(1, 8), log_uniform(1e-15, 3e-13))
 
 
-def link_with_scintillation(distance, wind, si):
-    """The link whose Gamma-Gamma scintillation index equals `si`."""
-    grid = np.logspace(-18, -11, 4000)
-    values = np.array([scintillation_index(*gg_params(Link(distance, wind, c).rytov)) for c in grid])
+def rytov_for(si):
+    """The Rytov variance whose Gamma-Gamma scintillation index equals `si`."""
+    grid = np.logspace(-5, 1, 2000)
+    values = scintillation_index(*gg_params(grid))
     peak = values.argmax()  # the index saturates, so search only the rising side
-    return Link(distance, wind, float(np.interp(si, values[:peak], grid[:peak])))
+    return float(np.interp(si, values[:peak], grid[:peak]))
 
 
 def gg_params(rytov):
@@ -78,13 +78,22 @@ def _gaussian_process(n, tau, fs, rng):
     return x / np.sqrt(np.fft.irfft(power, m)[0])
 
 
-def simulate(link, seconds, fs=1000, rng=None):
+GRID = np.linspace(-6, 6, 2001)
+
+
+def _to_gamma(shape):
+    """Unit-mean Gamma values for the standard normal values in GRID."""
+    low = stats.gamma.ppf(stats.norm.cdf(GRID[GRID <= 0]), shape, scale=1 / shape)
+    high = stats.gamma.isf(stats.norm.sf(GRID[GRID > 0]), shape, scale=1 / shape)
+    return np.concatenate([low, high])
+
+
+def simulate(rytov, tau, seconds, fs=1000, rng=None):
     """Received power with unit mean, sampled at `fs` Hz."""
     rng = np.random.default_rng(rng)
     n = int(seconds * fs)
-    a, b = gg_params(link.rytov)
+    a, b = gg_params(rytov)
     power = np.ones(n)
-    for shape, tau in ((a, 5 * link.tau), (b, link.tau)):  # large eddies pass more slowly
-        u = stats.norm.cdf(_gaussian_process(n, tau, fs, rng)).clip(1e-12, 1 - 1e-12)
-        power *= stats.gamma.ppf(u, shape, scale=1 / shape)
+    for shape, t in ((a, 5 * tau), (b, tau)):  # large eddies pass more slowly
+        power *= np.interp(_gaussian_process(n, t, fs, rng), GRID, _to_gamma(shape))
     return power
