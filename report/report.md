@@ -1,6 +1,8 @@
 ---
 title: "A Safe Power Floor for Laser Links: Does a Margin Learned in Simulation Hold on Real Ones?"
-author: Saiful Mahin
+author:
+  - Saiful Mahin
+  - Undergraduate student, Department of Electrical and Electronic Engineering, University of Asia Pacific, Dhaka, Bangladesh
 date: Technical report, 29 December 2026
 ---
 

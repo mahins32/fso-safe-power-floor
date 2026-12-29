@@ -86,6 +86,10 @@ Each recording is split in time: 45% to fit the model, 15% to set the margin, 40
 - The wind speed on the 42 m link was not recorded. The matched simulation assumes 2 m/s.
 - The scaling is a known statistical method (locally weighted conformal prediction). To our knowledge, testing it between simulated and measured FSO links is new.
 
+## Author
+
+Saiful Mahin, undergraduate student, Department of Electrical and Electronic Engineering, University of Asia Pacific, Dhaka, Bangladesh.
+
 ## Citation
 
 ```bibtex
